@@ -50,7 +50,7 @@ public partial struct Wobble
 - Text of any length is `SharedText`: make one with `context.Text("...")` or `world.Text(...)`, read it with `TextOf`. Only components and list items may hold one (`ABYSS041`); keep a `string` anywhere else.
 - A list that grows is its own component: `[AbyssList] public partial struct Waypoint { ... }`, taken by a system as `DynamicList<Waypoint>` / `ReadOnlyDynamicList<Waypoint>` and passed `world.List<Waypoint>()`. Prefer a `FixedList` field when there is a maximum.
 - Inspector attributes: `[Range]`, `[Tooltip]`, `[HideInInspector]`, `[ColorUsage]` (a `Vector3`/`Vector4` only), `[FormerlySerializedAs]`, `[SerializeAllFields]` on the struct.
-- A marker component with no fields warns `ABYSS014`. It still works as a filter tag.
+- A marker component with no fields is a tag: filter on it with `With()`. A component whose fields are all of types the engine cannot describe warns `ABYSS014`.
 - Reach a component with `world.Component<T>()`. The game registers every `[AbyssComponent]` before plugins build. Never call `world.RegisterComponent<T>()` for one: it declares a second component that nothing carries.
 
 ## Systems from a method's signature
@@ -124,7 +124,7 @@ schedule.Add("Remove the dead", [health.Read()], static context =>
 - Filters narrow without a column: `schedule.Add("Move", [t.Write()], [player.With(), enemy.Without()], body)`, or `filters: [...]` on a generated `Add`. C# has no changed/added filter: mark new things with a component and remove it once handled.
 - Never pass `markChanged: false` to a system that writes `Transform`. It stops moving after the first frame.
 - Systems run in the order they are added. Use `schedule.RunBefore(first, second)` when it matters. Fixed systems are ordered among themselves through `schedule.Fixed`.
-- `Parallel = true` (or `context.ForEachChunkParallel`) splits a loop across cores. It cannot write resources (`ABYSS016`), must touch a component (`ABYSS017`), and cannot use `Commands`, `Gizmos`, `Text`, `Assets`, `Services` and the like (`ABYSS018`). It only pays off over thousands of entities.
+- `Parallel = true` (or `context.ForEachChunkParallel`) splits a loop across cores. It cannot write resources (`ABYSS016`), must touch a component (`ABYSS017`), and cannot use `Commands`, `Gizmos`, `Input`, `Text`, `Assets`, `Services` and the like (`ABYSS018`). It only pays off over thousands of entities.
 - Resources: an unmanaged struct (no `SharedText`, `ABYSS041`). Call `world.RegisterResource<T>()` and `world.InsertResource(type)` in `Build`, read it with `Res<T>` and write it with `ResMut<T>` (`.Value`), or by hand with `score.Write()` in the resource terms and `context.ResourceMut<T>(0)`. A resource-only system runs once a frame.
 - A system cannot `await`. Use a flow (`schedule.AddFlow("Name", static async flow => { await flow.Seconds(2f); ... })`) or the `IPlugin` hooks `BeforeFirstScene`, `Started` and `Stopping`. Code there runs between frames and may change the world directly.
 - Load assets by the generated keys (`Addresses.*`), never by a string (`ABYSS026`).
