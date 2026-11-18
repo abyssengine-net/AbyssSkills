@@ -158,10 +158,10 @@ Hand-editing `settings/input.json` (an action added to the Player map's `actions
 }
 ```
 
-- The file starts `{ "abyssInput": 1, "maps": [ ... ] }`. Each map has `id`, `name`, `priority`, `enabled` and `actions`. Every map, action and binding needs its own `id` of exactly 16 hex digits, unique in the file and not zero. Composite parts take no id.
+- The file starts `{ "abyssInput": 1, "maps": [ ... ] }`. Each map has a `name`, and `id`, `priority`, `enabled` and `actions`. A map, action or binding may give its own `id` of exactly 16 hex digits, unique in the file and not zero. Leave it out and the engine works one out of where the entry is, the same each time the file is read, which the editor writes in when it next saves the file. Composite parts take no id.
 - `type` is `Button`, `Axis` or `Vector2`. A binding names one of `key`, `mouse`, `button`, `axis` or `stick`, or holds a `composite` of `up`/`down`/`left`/`right` (Vector2) or `negative`/`positive` (Axis). It may add `deadzone`, `scale`, and `invert` (or `invertX`/`invertY` for a Vector2). Mouse `Motion` is in pixels per frame while a stick reads −1 to 1, so give the mouse binding a `scale`.
 - Write names as the enums spell them. `Key`: `Space`, `Digit1`, `ArrowUp`, `ShiftLeft`, `ControlLeft`. `MouseInput`: `Left`, `Right`, `Middle`, `Motion`, `Scroll`, `Position`. `GamepadButton`: `South`, `East`, `West`, `North`, `LeftShoulder`, `RightTrigger`, `Select`, `Start`, `DPadUp`. `GamepadAxis`: `LeftStickX`. `GamepadStick`: `Left`, `Right`, `DPad`.
-- A file replaces the defaults entirely. When you create one, write every default action you still use, and the whole UI map. If the engine cannot read the file (an id missing or repeated, an unknown name), the game runs with the defaults and logs why. If the build cannot read it, it warns ABYSS022 and writes no `Actions` class.
+- A file replaces the defaults entirely. When you create one, write every default action you still use, and the whole UI map. If the engine cannot read the file (an id malformed or repeated, an unknown name), the game runs with the defaults and logs why. If the build cannot read it, it warns ABYSS022 and writes no `Actions` class.
 
 ## Devices, cursor and touch
 
