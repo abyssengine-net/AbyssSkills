@@ -127,6 +127,7 @@ schedule.Add("Remove the dead", [health.Read()], static context =>
 - `Parallel = true` (or `context.ForEachChunkParallel`) splits a loop across cores. It cannot write resources (`ABYSS016`), must touch a component (`ABYSS017`), and cannot use `Commands`, `Gizmos`, `Input`, `Text`, `Assets`, `Services` and the like (`ABYSS018`). It only pays off over thousands of entities.
 - Resources: an unmanaged struct (no `SharedText`, `ABYSS041`). Call `world.RegisterResource<T>()` and `world.InsertResource(type)` in `Build`, read it with `Res<T>` and write it with `ResMut<T>` (`.Value`), or by hand with `score.Write()` in the resource terms and `context.ResourceMut<T>(0)`. A resource-only system runs once a frame.
 - A system cannot `await`. Use a flow (`schedule.AddFlow("Name", static async flow => { await flow.Seconds(2f); ... })`) or the `IPlugin` hooks `BeforeFirstScene`, `Started` and `Stopping`. Code there runs between frames and may change the world directly.
+- Never block on a task with `.Result`, `.Wait()`, `GetAwaiter().GetResult()`, `Task.WaitAll` or `Task.WaitAny` (`ABYSS044`). Code after an `await` resumes on the engine thread, so a task that awaits anything never finishes while that thread waits for it, and the game freezes. `await` the task instead. A lambda passed to `Task.Run` runs on another thread and may block.
 - Load assets by the generated keys (`Addresses.*`), never by a string (`ABYSS026`).
 
 ## Plugins and when they run

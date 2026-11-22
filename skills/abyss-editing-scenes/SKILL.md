@@ -52,6 +52,8 @@ Leave these to the editor, or ask the user to do them there:
 5. For a prefab, look at the Logs panel as the open scene's instances rebuild: `an instance was built again of its prefab, which had changed`, or `N instances were built again...`, after any notes. An unreadable prefab rebuilds nothing and says nothing there, so if nothing changed, double-click the prefab to open it on its own and read the error.
 6. While a game plays, each load logs `loaded <path>: N entities` and its notes as `<path>: <note>` under `scene`, or `<path> could not be loaded: <reason>` as an Error.
 
+Everything the Logs panel shows is also written to a file, one per editor run, the newest five kept: `%LOCALAPPDATA%\AbyssEngine\Logs\editor-<UTC time it began>.log` on Windows, `~/Library/Logs/AbyssEngine` on macOS, `~/.local/share/AbyssEngine/Logs` on Linux. Read the newest one to see what the editor said. Each line is `<UTC time> <SEVERITY> <source>: <message>`. A built game writes its own to `logs/` in the player's data folder.
+
 The messages and their causes are listed at the end of the reference.
 
 ## Worked example
