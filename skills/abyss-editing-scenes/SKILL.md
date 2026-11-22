@@ -1,6 +1,6 @@
 ---
 name: abyss-editing-scenes
-description: "Read and edit AbyssEngine 0.5 scene and prefab files by hand, the JSON in a game's assets/**/*.scene and *.prefab, which starts with an abyssScene version. Use when asked to add, change, move or delete entities or components in a scene file, set component fields, fix asset or prefab references, place a prefab instance, write prefab overrides, removed components or variants, resolve a merge conflict in a .scene or .prefab, or explain what such a file holds. Covers the format (assets list, entities, parent positions, transform, components by name, enums, entity and asset references, ids, versions 6 to 13), the .abyss sidecar that holds a file's identity, when the editor is the better tool, keeping the editor from writing over a hand edit, and validating the result. Keywords: AbyssEngine, Abyss Engine, .scene, .prefab, scene file, prefab file, JSON, entity, component, prefab instance, override, variant, nested prefab, sidecar, guid, edit by hand, Bevy, C#."
+description: "Read and edit AbyssEngine 0.5 scene and prefab files by hand, the JSON in a game's assets/**/*.scene and *.prefab, which starts with an abyssScene version. Use when asked to add, change, move or delete entities or components in a scene file, set component fields, fix asset or prefab references, place a prefab instance, write prefab overrides, removed components or variants, resolve a merge conflict in a .scene or .prefab, or explain what such a file holds. Covers the format (assets list, entities, parent positions, transform, components by name, enums, entity and asset references, ids, version 14), the .abyss sidecar that holds a file's identity, when the editor is the better tool, keeping the editor from writing over a hand edit, and validating the result. Keywords: AbyssEngine, Abyss Engine, .scene, .prefab, scene file, prefab file, JSON, entity, component, prefab instance, override, variant, nested prefab, sidecar, guid, edit by hand, Bevy, C#."
 license: MIT OR Apache-2.0
 metadata:
   abyssengine: "0.5"
@@ -30,7 +30,8 @@ Leave these to the editor, or ask the user to do them there:
 
 ## Rules
 
-- **Keep `abyssScene`.** Raise it only when you add something a later version introduced: 10 for an instance added inside an instance, 12 for a `removed` list, 13 for a UI corner's `.x` and `.y` radii or a `{"Generic": ...}` font. Below 6 or above 13, the file is refused.
+- **Keep `abyssScene`.** Raise it only when you add something a later version introduced: 10 for an instance added inside an instance, 12 for a `removed` list, 13 for a UI corner's `.x` and `.y` radii or a `{"Generic": ...}` font, 14 for a component written as its value. Below 6 or above 14, the file is refused.
+- **A component with one unnamed field is written as its value**: `"Text": "Play"`, `"UiClasses": "button primary"`, `"SliderValue": 0.5`. These are Rust tuple structs, whose field is `0`. When the value is itself an object, a color or a reference, keep the field: `"BackgroundColor": { "0": { "Srgba": { ... } } }`.
 - **Ids are unique and permanent.** A new entity, or an entity added inside an instance, gets a new random id from 1 to 2^48 − 1: `python -c "import random; print(random.randrange(1, 1 << 48))"`, or `Get-Random -Minimum 1 -Maximum 281474976710656` in PowerShell. Never change or reuse an id: overrides in other files and `{"entity": id}` fields name entities by it. A copied entity block needs a new id.
 - **An entity's `parent` is a position in `entities`, from 0.** Append new entities at the end. Removing or inserting one moves every position after it: fix them all, and remove or move its children.
 - **An override's `parent` is an id**, not a position.
@@ -45,7 +46,7 @@ Leave these to the editor, or ask the user to do them there:
 ## Validate
 
 1. Parse the file as JSON.
-2. Check what the reader refuses: a version from 6 to 13; every `parent` in range and no chain that loops; an `id` on every override; a `parent` on every override with `prefab`; a `path` on every `image` entry, a `path` or `guid` on every `prefab` entry; no entity with both `transform` and `components.Transform`; whole-number ids.
+2. Check what the reader refuses: version 14; every `parent` in range and no chain that loops; an `id` on every override; a `parent` on every override with `prefab`; a `path` on every `image` entry, a `path` or `guid` on every `prefab` entry; no `Transform` or `Visibility` under `components`; whole-number ids.
 3. Check what loads wrong without failing: repeated ids, keys missing from `assets`, a prefab with more than one root, override ids its prefab does not have, misspelled component or field names.
 4. Open it in the editor: double-click it in the Project panel, or **File ▸ Open Scene**. Answer **Don't Save** if asked, since **Save** writes the old scene over your edit. The status line says `opened <file>: N entities`, followed by `— N notes in Logs, the first: …` when the load noted something; each note is a Warning in the Logs panel. A refused file logs `'<file>' could not be opened: <reason>` as an Error and leaves an empty scene open, which Ctrl+S would write to the file that was open before: fix the file and open it again, without saving.
 5. For a prefab, look at the Logs panel as the open scene's instances rebuild: `an instance was built again of its prefab, which had changed`, or `N instances were built again...`, after any notes. An unreadable prefab rebuilds nothing and says nothing there, so if nothing changed, double-click the prefab to open it on its own and read the error.
@@ -96,7 +97,7 @@ Now place `assets/prefabs/lamp.prefab`, whose sidecar `lamp.prefab.abyss` holds 
 
 ```json
 {
-  "abyssScene": 9,
+  "abyssScene": 14,
   "assets": [{ "name": "Sphere", "kind": "mesh" }, { "name": "glow", "kind": "material", "color": [1, 0.9, 0.6, 1], "metallic": 0, "roughness": 0.5, "unlit": true }],
   "entities": [
     { "id": 118094735270011, "name": "Lamp", "transform": {} },

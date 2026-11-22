@@ -37,7 +37,7 @@ The smallest scene, the 3D template's `Main.scene`:
 
 ```json
 {
-  "abyssScene": 9,
+  "abyssScene": 14,
   "assets": [],
   "entities": [
     {
@@ -74,22 +74,7 @@ The smallest scene, the 3D template's `Main.scene`:
 
 ## Versions
 
-This build reads versions 6 to 13 and refuses any other, newer included. The editor writes a file at the oldest version that holds everything in it, never below 9, so a save can raise or lower the number.
-
-| Version | What it added |
-| --- | --- |
-| 6 | The oldest read. The transform and visibility among the components, `"Transform": { ... }` and `"Visibility": { "": "Inherited" }`, and `GlobalTransform` listed. |
-| 7 | `transform` and `visibility` as the entity's own keys; no `GlobalTransform`; no component that another one brings back as it is. |
-| 8 | No field holding the value a load starts it with. |
-| 9 | An enum written as what differs of it. The lowest the editor writes. |
-| 10 | An instance added inside another: an override with `prefab`. |
-| 11 | A part named through the instance that holds it: [mixed ids](#nesting). |
-| 12 | `removed`: components an instance took off. |
-| 13 | A UI `Node`'s corner as two radii, `border_radius.top_left.x` and `.y`, and a `TextFont` family as `{ "Generic": "SansSerif" }`. |
-
-A file of any version is read with the older forms converted: a `Node` corner written as one length, `"border_radius.top_left": { "Px": 10.0 }`, is read as `.x` that length and `.y` `"Auto"`; a `TextFont` `"font": "SansSerif"` (any generic family) as `{ "Generic": "SansSerif" }`.
-
-When you edit by hand, keep the number, and raise it to the version of the newest thing you add.
+This build reads version 14 alone and refuses any other, older or newer. The editor writes 14. Write `"abyssScene": 14` in a file you make by hand.
 
 ## Assets
 
@@ -180,11 +165,11 @@ An entity is drawn when it names a mesh and a material. A mesh with no material 
 | `rotation.x`, `rotation.y`, `rotation.z`, `rotation.w`: a unit quaternion | 0, 0, 0, 1 |
 | `scale.x`, `scale.y`, `scale.z` | 1 |
 
-`"transform": {}` is a Transform at the origin. Positions are relative to the parent. A turn of angle θ about one axis is that axis's field at sin(θ/2) and `rotation.w` at cos(θ/2): 90 degrees about Y is `"rotation.y": 0.70710677, "rotation.w": 0.70710677`. An entity with no `transform` has no Transform unless a component it carries requires one, as a mesh, a camera and a light do. Saying it both as `transform` and as `components.Transform` is refused.
+`"transform": {}` is a Transform at the origin. Positions are relative to the parent. A turn of angle θ about one axis is that axis's field at sin(θ/2) and `rotation.w` at cos(θ/2): 90 degrees about Y is `"rotation.y": 0.70710677, "rotation.w": 0.70710677`. An entity with no `transform` has no Transform unless a component it carries requires one, as a mesh, a camera and a light do. `Transform` listed among `components` is refused.
 
 ### Visibility
 
-`visibility` is a string. Saying it both as `visibility` and as `components.Visibility` is refused. Inside `components`, `"Visibility": { "": "Hidden" }` is the version 6 form, read too.
+`visibility` is a string. `Visibility` listed among `components` is refused.
 
 ## Components
 
@@ -306,7 +291,7 @@ Each entry of `overrides` has an `id`. Its keys, in the order the editor writes 
 
 - **A change** has no `parent`. `id` is the prefab's id for one of its entities. `name`, `mesh` and `material` replace that entity's, `transform`, `visibility` and `components` are merged field by field, and `removed` takes components off. An id the prefab no longer has is dropped with a note.
 - **An addition** has `parent`: the **id**, not a position, of the entity it hangs from, which is one of the prefab's ids (the prefab root's for directly under the top) or another addition's. `id` is a new one this file gives it. A parent no longer there puts it at the instance's top, with a note.
-- **An added instance** (version 10) is an addition with `prefab`, the `name` of a `prefab` entry in this file. Its `name`, `mesh`, `material`, `transform`, `visibility`, `components` and `removed` change its own top, and its own `overrides` go inside it. `prefab` without `parent` is refused.
+- **An added instance** is an addition with `prefab`, the `name` of a `prefab` entry in this file. Its `name`, `mesh`, `material`, `transform`, `visibility`, `components` and `removed` change its own top, and its own `overrides` go inside it. `prefab` without `parent` is refused.
 
 `mesh` and `material` in an override are keys of this file's `assets`, not the prefab's; a key this file lacks keeps the prefab's, with a note.
 
@@ -333,7 +318,7 @@ An instance added directly under the top of another instance of the same model:
 
 ### Removed components
 
-`removed` (version 12) lists components by the names the file uses; a mesh and a material are taken off as `Mesh3d` and `MeshMaterial3d`. On the instance's entity it takes off the root's, in a change that entity's, in an added instance its top's. A component both removed and listed in `components` is the file's own. From the engine's tests:
+`removed` lists components by the names the file uses; a mesh and a material are taken off as `Mesh3d` and `MeshMaterial3d`. On the instance's entity it takes off the root's, in a change that entity's, in an added instance its top's. A component both removed and listed in `components` is the file's own. From the engine's tests:
 
 ```json
 { "id": 77, "prefab": "bell", "removed": [ "Follower" ], "overrides": [ { "id": 82, "removed": [ "Mesh3d", "MeshMaterial3d" ] } ] }
@@ -345,14 +330,14 @@ A variant is a prefab whose root is an instance of another prefab, its base. Its
 
 ```json
 {
-  "abyssScene": 10,
+  "abyssScene": 14,
   "assets": [ { "name": "chest", "kind": "prefab", "path": "prefabs/chest.prefab", "guid": "…" } ],
   "entities": [
     {
       "id": 21, "name": "Red Chest", "prefab": "chest",
       "overrides": [
-        { "id": 12, "components": { "Transform": { "translation.y": 1.5 } } },
-        { "id": 22, "parent": 11, "name": "Gem", "components": { "Transform": { "translation.y": 2 } } }
+        { "id": 12, "transform": { "translation.y": 1.5 } },
+        { "id": 22, "parent": 11, "name": "Gem", "transform": { "translation.y": 2 } }
       ]
     }
   ]
@@ -366,7 +351,7 @@ An instance of `red.prefab` names the base's entities by the base's ids (`13` fo
 A prefab can hold instances of other prefabs: entities with `prefab` and a `parent` position. In a file that places the outer prefab:
 
 - the nested instance's top is named by its id in the outer prefab;
-- a part inside the nested instance is named by an id mixed from the nested instance's id and the part's (version 11): a 48-bit hash the editor computes, which matches no entity in any file. Leave such ids as they are, and make new overrides of this kind in the editor. A part's own id is still found where only one entity of the instance has it; where two do, the first is changed and a note says so.
+- a part inside the nested instance is named by an id mixed from the nested instance's id and the part's: a 48-bit hash the editor computes, which matches no entity in any file. Leave such ids as they are, and make new overrides of this kind in the editor. A part named by its own id is not found, and the change is dropped with a note.
 
 Instances nest up to 16 deep. A prefab holding itself, directly or round a ring, builds the inner instance empty, with a note.
 
@@ -403,7 +388,8 @@ A refused file does not open. The editor logs `'<file>' could not be opened: <re
 | `This is not JSON.` | A syntax error. |
 | `A scene is a JSON object.` | The top is not an object. |
 | `This has no 'abyssScene' number in it, so it is not a scene file.` | Missing or not a number. |
-| `This scene is version N and this build reads versions 6 to 13. ...` | Version out of range. |
+| `This scene is version N and this build reads version 14 alone. ...` | Any version but 14. |
+| `an entity lists Transform among its components, where it is written as its own 'transform'.` | `Transform` or `Visibility` under `components`. |
 | `Entity A names entity P as its parent, and this scene has N entities.` | `parent` out of range. |
 | `Entity A is its own ancestor through entity P. ...` | A parent chain that loops. |
 | `The asset 'X' is a 'K', which is not image, material, mesh or prefab.` | Unknown `kind`. |
@@ -414,7 +400,6 @@ A refused file does not open. The editor logs `'<file>' could not be opened: <re
 | `The material 'X' is drawn 'M', which is not a transparency rule this build knows.` | Unknown `alphaMode`. |
 | `An override has no 'id', ...` | An override without `id`. |
 | `Entity N of an instance names the prefab 'X' and nothing it hangs from, ...` | `prefab` in an override without `parent`. |
-| `an entity says its Transform twice, as its own and among its components, ...` | Both `transform` and `components.Transform` (or Visibility). |
 | `The id of an entity is not a whole number, ...` | A fractional or negative id. |
 | `The field 'F' names an entity by V, which is not an id.` | A bad `{ "entity": ... }`. |
 | `The field 'F' names a string by V, which is no table and entry.` | A bad `{ "string": ... }`. |

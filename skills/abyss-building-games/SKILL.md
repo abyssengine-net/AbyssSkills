@@ -68,7 +68,7 @@ dotnet run      # plays the game from its folders (scripts/Program.cs calls Abys
 - `path` is relative to `assets/`: write `scenes/Main.scene`, never `assets/scenes/Main.scene`. `guid` is the `guid` in the scene's sidecar, which keeps the entry valid after a move.
 - The first scene not marked `"enabled": false` is the one the game opens, so order matters. In the editor: File ▸ Build Settings… (Ctrl+Shift+B).
 - `"android": { "appBundle": true }` makes Android builds write an `.aab`.
-- Do not put `product` or `window` in `build.json`. Player holds them, and saving Player removes them from `build.json`.
+- `build.json` holds no `product` or `window`: Player does, in `player.json`.
 - A build packs the enabled scenes and everything they reach, the addressable assets and every UI document. An asset that code loads only by path or address must be addressable, or the build leaves it out: it works in Play and is missing from the build.
 
 ## Player: settings/player.json

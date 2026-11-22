@@ -27,19 +27,19 @@ A minimal document, in the format the editor reads and writes. Keep only structu
 
 ```json
 {
-  "abyssScene": 9,
+  "abyssScene": 14,
   "ui": { "class": "PauseMenu" },
   "assets": [],
   "entities": [
     { "id": 70311257730561, "name": "Screen", "components": {
-        "Node": {}, "UiClasses": { "0": "screen" },
+        "Node": {}, "UiClasses": "screen",
         "UiStyleSheets": { "sheets": [{ "css": "ui/pause-menu.css" }] } } },
     { "id": 70311257730562, "name": "Title", "parent": 0,
-      "components": { "Text": { "0": "Paused" }, "UiClasses": { "0": "title" } } },
+      "components": { "Text": "Paused", "UiClasses": "title" } },
     { "id": 70311257730563, "name": "Resume", "parent": 0,
-      "components": { "Node": {}, "Button": {}, "UiFocusFirst": {}, "UiClasses": { "0": "button" } } },
+      "components": { "Node": {}, "Button": {}, "UiFocusFirst": {}, "UiClasses": "button" } },
     { "id": 70311257730564, "name": "Resume Label", "parent": 2,
-      "components": { "Text": { "0": "Resume" }, "UiClasses": { "0": "button-label" } } }
+      "components": { "Text": "Resume", "UiClasses": "button-label" } }
   ]
 }
 ```
