@@ -21,7 +21,7 @@ A game's state is entities carrying components (plain structs). Behavior is syst
 
 ## Components
 
-`scripts/Wobble.cs` in a game called `MyGame` (the Project panel's **+ ▸ Component Script** writes this shape):
+`scripts/Wobble.cs` in a game called `MyGame`. The Project panel's **+ ▸ C# Script** (engine 0.10.1 and later) writes a component of this shape together with `WobbleSystem` (its system `UpdateWobble`) and `WobblePlugin`, and renaming the file renames all of them; Edit ▸ Preferences can make it write the component alone or an empty class instead:
 
 ```csharp
 using System.Runtime.InteropServices;
