@@ -139,7 +139,7 @@ schedule.Add("Remove the dead", [health.Read()], static context =>
 
 ## Transforms
 
-- `Transform` is Bevy's: `TranslationX/Y/Z`, `ScaleX/Y/Z` and `Rotation`, a `Vector128<float>` quaternion (x, y, z, w). Build a rotation with `System.Numerics.Quaternion` and store it with `Vector128.Create(q.X, q.Y, q.Z, q.W)`. Its default value is not the identity; `Transform.Identity` is.
+- `Transform` is Bevy's: `Translation` and `Scale` are `Vector3`, `Rotation` a `Quaternion` (engine 0.10 and later), and `TranslationX`, `RotationX`, `ScaleX` and the rest set one part. `transform.Translation += direction * speed * context.DeltaTime;` works. Its default value is not the identity; `Transform.Identity` is.
 - `GlobalTransform` (world position) is read-only and holds the end of last frame. To see this frame's writes, add `schedule.AddHosted(EngineSystems.ResolveTransforms)` between the systems, which recomputes the whole hierarchy.
 - Parents change only through `context.Commands.SetParent(child, parent)` / `ClearParent` with `.AndReparent`. Between frames, use `world.ReadTransform(e)` / `world.WriteTransform(e, t)`.
 
