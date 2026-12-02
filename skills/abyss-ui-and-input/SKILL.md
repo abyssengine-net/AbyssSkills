@@ -15,9 +15,9 @@ A game's interface is UI documents (`.ui` files in `assets/`) styled by CSS shee
 | File | What it is |
 | --- | --- |
 | `assets/ui/pause-menu.ui` | The document: JSON in the scene format, with its elements as entities carrying Bevy UI components |
-| `assets/ui/pause-menu.ui.abyss` | Its sidecar: `{ "version": 3, "guid": "<32 new hex digits>" }`. Without a sidecar, the class is written but never made (warning ABYSS025) until the editor opens the project and writes one |
+| `assets/ui/pause-menu.ui.abyss` | Its sidecar: `{ "version": 1, "guid": "<32 new hex digits>" }`. Without a sidecar, the class is written but never made (warning ABYSS025) until the editor opens the project and writes one |
 | `assets/ui/pause-menu.css` | Its sheet, named in its top element's `UiStyleSheets` |
-| `scripts/PauseMenu.cs` | Your half of the class |
+| `scripts/PauseMenuView.cs` | Your half of the class |
 | `settings/ui.json` | The theme (a sheet beneath every document) and the reference resolution, 1920×1080 by default |
 | `settings/input.json` | The actions. If the file is missing, the game has the default actions, and they are still named in code |
 
@@ -27,8 +27,8 @@ A minimal document, in the format the editor reads and writes. Keep only structu
 
 ```json
 {
-  "abyssScene": 14,
-  "ui": { "class": "PauseMenu" },
+  "abyssScene": 1,
+  "ui": { "class": "PauseMenuView" },
   "assets": [],
   "entities": [
     { "id": 70311257730561, "name": "Screen", "components": {
@@ -56,7 +56,7 @@ A minimal document, in the format the editor reads and writes. Keep only structu
 ```csharp
 namespace MyGame;   // the game's root namespace, where the build writes the other half
 
-partial class PauseMenu
+partial class PauseMenuView
 {
     partial void OnShown() => Title.Text = "Paused";
     partial void OnResumeClicked() => World.Ui.Close(Owner);
@@ -68,7 +68,7 @@ Rules for the document file:
 
 - `parent` is the parent's index in `entities`, not its `id`. The first entity with no parent is the top element.
 - `id` is a positive whole number, unique in the document (two the same give ABYSS033). The class finds each element by its id, so keep ids unchanged when you edit.
-- `ui.class` names the class. Without it, the file name does: `main-menu.ui` becomes `MainMenu`. Two documents with one class name is error ABYSS024. A file that is not a document is warning ABYSS023, and no class is written for it.
+- `ui.class` names the class, which always ends in `View` (error ABYSS056 otherwise): `PauseMenuView`, never `PauseMenu`, so a UI class never takes the name of the settings or data it shows. Without `ui.class`, the file name does: `main-menu.ui` becomes `MainMenuView`. Two documents with one class name is error ABYSS024. A file that is not a document is warning ABYSS023, and no class is written for it.
 - `UiClasses` holds the element's classes, separated by spaces: `"item locked"`.
 - Paths in `UiStyleSheets`, in a scene's `UiDocument` and in `settings/ui.json` start at the assets folder, with no leading slash: `ui/pause-menu.css`.
 - A Toggle (`Checkbox`), Slider or Dropdown is several elements working together. Make them with the editor's UI menu, or copy their structure from the documents page.
@@ -88,15 +88,15 @@ Rules for the document file:
 | Every document | `OnShown()`, `OnHidden()`, `OnCancel()` (only while modal and topmost) |
 
 - Implement a handler exactly as it is declared: `partial void`, no access modifier, the same parameter types and the member's spelling. Anything else fails to compile: a wrong name or parameter type gives CS0759 (nothing declares that partial method), and an access modifier gives CS8799. Renaming an element in the document renames its handlers, so update the code to match.
-- Declare your half as `partial class Name`, with no access modifier, in exactly the game's root namespace (`RootNamespace`, by default the project's name). In any other namespace, including one inside the root, it is a different class with nothing generated. Outside the root, the build also reports ABYSS027.
+- Declare your half as `partial class NameView`, with no access modifier, in any namespace inside the game's root (`RootNamespace`, by default the project's name), such as `MyGame.UI`: the generated half is written in the namespace your half is in. Outside the root, the build reports ABYSS027. Declaring the same class partial in two namespaces is error ABYSS055.
 - Touch elements in `OnShown` or later. Before the document is shown, an element does not exist and setting it throws, and so does `World`.
-- Handlers run between frames on the engine thread, so they can spawn, load and open documents. A value your code sets (`Checked`, `Value`, `Picked`) raises no handler. A system asks instead: `world.Ui.Find<PauseMenu>()?.Resume.WasClicked`.
-- A control inside a template instance is heard by the template's own class (`LevelButton.OnLevelClicked`), never by the outer document's class.
+- Handlers run between frames on the engine thread, so they can spawn, load and open documents. A value your code sets (`Checked`, `Value`, `Picked`) raises no handler. A system asks instead: `world.Ui.Find<PauseMenuView>()?.Resume.WasClicked`.
+- A control inside a template instance is heard by the template's own class (`LevelButtonView.OnLevelClicked`), never by the outer document's class.
 
 ## Show documents, modal and the UI map
 
 - In a scene: `"UiDocument": { "document": { "ui": "ui/pause-menu.ui", "guid": "<its sidecar guid>" }, "sort_order": 0, "modal": true }`.
-- From code: `ulong shown = world.Ui.Open<PauseMenu>(modal: true, sortOrder: 10);` then `world.Ui.Close(shown);`. The document appears from the next frame, when `OnShown` runs. A document can close itself with `World.Ui.Close(Owner)`.
+- From code: `ulong shown = world.Ui.Open<PauseMenuView>(modal: true, sortOrder: 10);` then `world.Ui.Close(shown);`. The document appears from the next frame, when `OnShown` runs. A document can close itself with `World.Ui.Close(Owner)`.
 - A modal document holds the game: the game's maps go off, the UI map goes on, focus stays inside the document, and Cancel calls `OnCancel`. While it is open, a Player-map action never fires. Close it from `OnCancel`, a button, or an action of the UI map.
 - The mouse works every document. Keys and gamepads work a document only through the UI map, which is off at start: for a menu that is not modal, call `input.Enable(Actions.Maps.UI)`. Menus find the map by the name `UI` and its actions by `Navigate`, `Submit` and `Cancel`, so never rename them.
 
@@ -117,7 +117,7 @@ public sealed class Pausing : IPlugin
         while (true)
         {
             await flow.Until(() => flow.World.Input.Pressed(Actions.Player.Pause));
-            flow.World.Ui.Open<PauseMenu>(modal: true);
+            flow.World.Ui.Open<PauseMenuView>(modal: true);
         }
     });
 }
@@ -127,7 +127,7 @@ public sealed class Pausing : IPlugin
 
 - `Text`; `SetText($"Score: {score}")` for text that changes every frame, which makes no garbage; `AddClass`, `RemoveClass`, `ToggleClass("low", hp < 20)` and `HasClass`; `Checked`, `Value`, `Picked`, `SetOptions(words)`; `Focus()`; `SetImage(image, ImageRegion.At(x, y, w, h))`; `MoveTo(at)`, with `world.Ui.Pointer` giving the pointer in UI units. No property shows, hides or disables an element: toggle a class and style it, `.hidden { display: none; }`.
 - `Bind` keeps an element equal to game data, read between frames: `Volume.Bind(() => s.Volume, v => s.Volume = v)` (float: a slider), `int` (a dropdown's pick or a slider), `bool` (a toggle), `string` (a label or a text field). An element has one binding. Bind in `OnShown`. A label bound to a string makes a new string every frame, so use `SetText` for per-frame text. For settings saved between runs, bind to the fields of the object `World.Preferences.Use<T>()` returns.
-- Templates: `ItemCard card = Cards.Add<ItemCard>();`, `card.Remove()`, `Cards.Clear()`, `Cards.Items`. To keep one instance per item: `Cards.Bind(items, (ItemCard card, Item item) => card.Show(item));`, where `Show` is a method of your `ItemCard` half. A template placed in the editor becomes a member typed as its class (`LevelButton Level1`). Each instance has its own class and hears its own controls. The outer sheet places instances (`.cards > .card`), and a template's own sheet reaches nothing outside it.
+- Templates: `ItemCardView card = Cards.Add<ItemCardView>();`, `card.Remove()`, `Cards.Clear()`, `Cards.Items`. To keep one instance per item: `Cards.Bind(items, (ItemCardView card, Item item) => card.Show(item));`, where `Show` is a method of your `ItemCardView` half. A template placed in the editor becomes a member typed as its class (`LevelButtonView Level1`). Each instance has its own class and hears its own controls. The outer sheet places instances (`.cards > .card`), and a template's own sheet reaches nothing outside it.
 
 ## Style sheets
 
