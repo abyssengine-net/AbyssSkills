@@ -1,6 +1,6 @@
 ---
 name: abyss-building-games
-description: Builds, exports and ships a game made with AbyssEngine 0.5 (C# on Bevy). Covers the game project's layout and its .csproj naming AbyssEngine.Sdk, which settings/*.json file holds what, building and running the code with the .NET SDK (dotnet build, dotnet run, dotnet publish), Build Settings and settings/build.json (scenes in the build), Player settings in settings/player.json (product name, version, icon, identifier, window, web page, Android options), the platforms the editor builds for (Windows, Linux, macOS, web with WebGPU and WebGL2, Android APK and App Bundle) and what each needs installed, command-line builds with AbyssEditor --project --build --platform --version --android-version-code for scripts, CI and build servers, what a build outputs (game.abypack, executable, index.html, .apk), the shader variants a build compiles, and why a build fails. Use when asked to build, export, publish, package or release an AbyssEngine game, set up a build machine, or fix a failed build.
+description: Builds, exports and ships a game made with AbyssEngine 0.5 (C# on Bevy). Covers the game project's layout and its .csproj naming AbyssEngine.Sdk, which settings/*.json file holds what, building and running the code with the .NET SDK (dotnet build, dotnet run, dotnet publish), Build Settings and settings/build.json (scenes in the build, Build Profiles and their symbols), Player settings in settings/player.json (product name, version, icon, identifier, window, web page, Android options), the platforms the editor builds for (Windows, Linux, macOS, web with WebGPU and WebGL2, Android APK and App Bundle) and what each needs installed, command-line builds with AbyssEditor --project --build --profile --version --android-version-code for scripts, CI and build servers, what a build outputs (game.abypack, executable, index.html, .apk), the shader variants a build compiles, and why a build fails. Use when asked to build, export, publish, package or release an AbyssEngine game, set up a build machine, or fix a failed build.
 license: MIT OR Apache-2.0
 metadata:
   abyssengine: "0.5"
@@ -67,7 +67,13 @@ dotnet run      # plays the game from its folders (scripts/Program.cs calls Abys
 
 - `path` is relative to `assets/`: write `scenes/Main.scene`, never `assets/scenes/Main.scene`. `guid` is the `guid` in the scene's sidecar, which keeps the entry valid after a move.
 - The first scene not marked `"enabled": false` is the one the game opens, so order matters. In the editor: File ▸ Build Settings… (Ctrl+Shift+B).
-- `"android": { "appBundle": true }` makes Android builds write an `.aab`.
+- `profiles` lists the Build Profiles, each one way the game is built. Without it there is one per platform, its `id` the platform's folder: `win64`, `linux64`, `macos`, `web`, `android`, `ios`.
+  - `id`: lowercase letters, digits and hyphens. It names the build's folder, `builds/<id>`, and is what `--profile` takes. `name` is only shown. `platform` (`Windows`, `Linux`, `macOS`, `Web`, `Android`, `iOS`) is fixed once the profile is made.
+  - `defines`: symbols compiled into the game's and its packages' C# in the profile's builds, such as `["STEAM"]` for `#if STEAM`.
+  - Android: `"android": { "appBundle": true, "upload": true, "track": "internal" }` writes an `.aab` and uploads it to Google Play (`internal`, `alpha`, `beta`, `production`). iOS: `"ios": { "device": true, "appStore": true, "upload": true }`.
+  - Example: `{ "id": "windows-steam", "name": "Steam", "platform": "Windows", "defines": ["STEAM"] }`. Several profiles may share a platform, one per store.
+- The profile picked on this computer (the menu beside Play) is kept in `cache/`, not in the project. The editor compiles the game with its symbols. Each teammate picks their own.
+- A profile's builds take only the packages made for its platform. `settings/packages.json` can put a package into only some profiles' builds: `"profiles": ["android-play"]` on its entry. Code using a package the picked profile leaves out is error ABYSS069.
 - `build.json` holds no `product` or `window`: Player does, in `player.json`.
 - A build packs the enabled scenes and everything they reach, the addressable assets and every UI document. An asset that code loads only by path or address must be addressable, or the build leaves it out: it works in Play and is missing from the build.
 
@@ -97,7 +103,7 @@ The editor's page for it is Edit ▸ Project Settings… ▸ Player.
 
 ## Platforms
 
-| Platform | `--platform` | Editor runs on | Output | Needs besides the tools above |
+| Platform | Default profile | Editor runs on | Output | Needs besides the tools above |
 | --- | --- | --- | --- | --- |
 | Windows x64 | `win64` | Windows | `builds/win64/<Name>.exe` | |
 | Linux x64 | `linux64` | Linux | `builds/linux64/<Name>` | |
@@ -114,10 +120,10 @@ The editor's page for it is Edit ▸ Project Settings… ▸ Player.
 ## Build from the command line
 
 ```shell
-AbyssEditor --project path/to/MyGame --build                  # into builds/<platform>/
+AbyssEditor --project path/to/MyGame --build                  # the profile picked on this computer, into builds/<id>/
 AbyssEditor --project path/to/MyGame --build path/to/out      # straight into that folder
-AbyssEditor --project path/to/MyGame --build --platform web
-AbyssEditor --project path/to/MyGame --build --platform android --version 1.4.0 --android-version-code 57
+AbyssEditor --project path/to/MyGame --build --profile web
+AbyssEditor --project path/to/MyGame --build --profile android --version 1.4.0 --android-version-code 57
 ```
 
 ```powershell
@@ -126,7 +132,7 @@ if ($LASTEXITCODE -ne 0) { throw "build failed" }
 ```
 
 - The executable is `AbyssEditor.exe` on Windows and `AbyssEditor` elsewhere. It writes its log to the terminal and exits with 0 when the game built, 1 when it did not. It needs no window, GPU or screen. A fresh clone without `cache/` builds too, importing everything first.
-- `--project` is the game folder, or its `.csproj` when the folder holds more than one. `--platform` defaults to the editor's own desktop. It also takes `Windows`, `Linux`, `macOS`, `Web` and `Android`.
+- `--project` is the game folder, or its `.csproj` when the folder holds more than one. `--profile` takes a Build Profile's `id`. Without it, the build is of the profile picked on this computer, or else of the only profile for the editor's own platform. Where that platform has several, the build stops and lists them. There is no `--platform`.
 - `--version` takes whole numbers between dots (`1.4.0`). `--android-version-code` takes 1 to 2100000000. Both apply to that build only and are never written back. The command line wins over `ABYSS_VERSION` and `ABYSS_ANDROID_VERSION_CODE`, which win over `player.json`.
 - A command line the editor does not wholly understand builds nothing and exits 1: a `--version` with anything but digits and dots, such as `1.4.0-beta` or `v1.4`, a version code out of range, an unknown switch or one with no value. A bad `ABYSS_VERSION` stops the build too.
 - Use the editor whose version matches the `.csproj`. A command-line build in another version's editor warns, then rewrites `settings/project.json` and the `.csproj` to its own version.
@@ -151,13 +157,15 @@ if ($LASTEXITCODE -ne 0) { throw "build failed" }
 ## Packages a build needs
 
 - Every build, including `dotnet build`, first puts back what `settings/packages.json` lists, from the registry or from abyssengine.net. Engine packages (`abyss.*`) download without a sign-in. A version that neither the registry nor the website has stops the build. `ABYSS_OFFLINE=true` downloads nothing.
-- A package that has a `native/` folder must carry a build for the target platform: `native/wasi-wasm` for the web, `native/linux-bionic-arm64` for Android (plus `linux-bionic-x64` with `x64`). Otherwise the build stops and names the package.
+- A package that has a `native/` folder must carry a build for the target platform: `native/wasi-wasm` for the web, `native/android-arm64` for Android (plus `android-x64` with `x64`). Otherwise the build stops and names the package.
 
 ## Why builds fail
 
 - The SDK cannot be resolved: no editor of the project's version has run on this computer, or the `nuget.config` is missing.
 - Rust is missing (`needs Rust ... Install Rust from https://rustup.rs`). On Windows, missing C++ Build Tools stop NativeAOT from linking.
-- `this editor builds for no platform called ...`: a desktop that is not the editor's own, or `web` asked of an editor on a Mac.
+- `... is not built here`: a profile for a desktop that is not the editor's own, or for the web on a Mac.
+- `the game has no Build Profile with the id ...`, or `has 2 Build Profiles for Windows`: name one with `--profile <id>`.
+- Two packages of one exclusive kind in a build, such as two purchase stores for Android, or a package taken whose dependency the profile leaves out. Put each into the builds of its own profile in the Package Manager.
 - A macOS or Android build without an identifier, an invalid package name, a version code that cannot be worked out, or a release key whose keystore, password or alias is wrong. Each is refused before anything compiles.
 - `needs Web Build Support` or `building for Android needs ...`: install it from Build Settings.
 - A scene or prefab the pack holds cannot be read, such as broken JSON. The pack is not made, and the error names the file.
